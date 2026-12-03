@@ -161,6 +161,15 @@ namespace ModsPanel
             return this;
         }
 
+        /// <summary>Adds a single-line input that can submit its value with Enter.</summary>
+        public ModMenu AddTextInput(string label, Func<string> getValue,
+            Action<string> setValue, string placeholder, Action<string> submitted)
+        {
+            items.Add(new ModMenuTextInput(label, getValue, setValue, placeholder, false, submitted));
+            RefreshIfOpen();
+            return this;
+        }
+
         /// <summary>Adds a masked single-line input for credentials or other sensitive values.</summary>
         public ModMenu AddPasswordInput(string label, Func<string> getValue,
             Action<string> setValue, string placeholder = "")
@@ -310,18 +319,20 @@ namespace ModsPanel
     internal sealed class ModMenuTextInput : ModMenuItem
     {
         internal ModMenuTextInput(string label, Func<string> getValue,
-            Action<string> setValue, string placeholder, bool isPassword)
+            Action<string> setValue, string placeholder, bool isPassword, Action<string> submitted = null)
         {
             Label = label ?? string.Empty;
             GetValue = getValue ?? (() => string.Empty);
             SetValue = setValue ?? (_ => { });
             Placeholder = placeholder ?? string.Empty;
             IsPassword = isPassword;
+            Submitted = submitted;
         }
         internal string Label { get; }
         internal Func<string> GetValue { get; }
         internal Action<string> SetValue { get; }
         internal string Placeholder { get; }
         internal bool IsPassword { get; }
+        internal Action<string> Submitted { get; }
     }
 }

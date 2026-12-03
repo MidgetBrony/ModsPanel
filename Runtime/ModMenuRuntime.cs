@@ -33,6 +33,7 @@ namespace ModsPanel
         private ScrollRect activeScroll;
         private RectTransform activeViewport;
         private GameObject lastSelected;
+        private Action pendingTextSubmit;
         private readonly List<LiveSlider> liveSliders = new List<LiveSlider>();
 
         internal static ModMenuRuntime Instance { get; private set; }
@@ -129,6 +130,13 @@ namespace ModsPanel
             font = FindFont();
             TMP_Text text = TextFill(frame, (message ?? string.Empty).ToUpperInvariant(), 29f, Paper, true);
             text.alignment = TextAlignmentOptions.Center;
+        }
+
+        private void LateUpdate()
+        {
+            Action submit = pendingTextSubmit;
+            pendingTextSubmit = null;
+            if (submit != null) SafeInvoke(submit);
         }
 
         private void Update()
@@ -725,6 +733,19 @@ namespace ModsPanel
                 input.ForceLabelUpdate();
                 input.onValueChanged.AddListener(new UnityAction<string>(newValue =>
                     SafeInvoke(() => textInput.SetValue(newValue))));
+                if (textInput.Submitted != null)
+                {
+                    GameObject inputRoot = root;
+                    input.onSubmit.AddListener(new UnityAction<string>(submitted =>
+                    {
+                        if (inputRoot == null || root != inputRoot) return;
+                        // The callback may rebuild the menu. Wait until the input event finishes.
+                        pendingTextSubmit = () =>
+                        {
+                            if (inputRoot != null && root == inputRoot) textInput.Submitted(submitted);
+                        };
+                    }));
+                }
                 return input;
             }
             return null;
