@@ -423,13 +423,8 @@ namespace ModsPanel
             RawImage viewed = imageFrame.gameObject.AddComponent<RawImage>();
             viewed.texture = preview != null ? SafeValue(preview.GetTexture, null) : null;
             viewed.color = Color.white;
-            viewed.raycastTarget = preview != null && preview.Clicked != null;
-            if (preview != null && preview.Clicked != null)
-            {
-                ImageClickHandler click = imageFrame.gameObject.AddComponent<ImageClickHandler>();
-                click.Target = imageFrame;
-                click.Clicked = preview.Clicked;
-            }
+            viewed.raycastTarget = false;
+            if (preview?.Clicked != null) WireImageClick(viewed, preview.Clicked);
             AspectRatioFitter aspect = imageFrame.gameObject.AddComponent<AspectRatioFitter>();
             aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             aspect.aspectRatio = viewed.texture != null && viewed.texture.height > 0
@@ -475,6 +470,14 @@ namespace ModsPanel
                 targetY -= bounds.max.y - (view.yMax - 12f);
             float maximum = Mathf.Max(0f, content.rect.height - activeViewport.rect.height);
             content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Clamp(targetY, 0f, maximum));
+        }
+
+        private static void WireImageClick(RawImage image, Action<Vector2> onClick)
+        {
+            image.raycastTarget = true;
+            ImageClickHandler click = image.gameObject.AddComponent<ImageClickHandler>();
+            click.Target = image.rectTransform;
+            click.Clicked = onClick;
         }
 
         private Selectable BuildItem(ModMenuItem item)
@@ -559,6 +562,7 @@ namespace ModsPanel
                 image.texture = SafeValue(preview.GetTexture, null);
                 image.color = Color.white;
                 image.raycastTarget = false;
+                if (preview.Clicked != null) WireImageClick(image, preview.Clicked);
                 AspectRatioFitter ratio = imageRect.gameObject.AddComponent<AspectRatioFitter>();
                 ratio.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
                 ratio.aspectRatio = image.texture != null && image.texture.height > 0
@@ -964,7 +968,7 @@ namespace ModsPanel
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (Target == null || Clicked == null) return;
+            if (Target == null || Clicked == null || eventData.button != PointerEventData.InputButton.Left) return;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 Target, eventData.position, eventData.pressEventCamera, out Vector2 local)) return;
             Rect rect = Target.rect;
